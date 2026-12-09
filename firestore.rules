@@ -1,0 +1,161 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Strictly ONE single owner account
+    function isSingleOwner() {
+      return isVerifiedEmail() && request.auth.token.email == 'akshatsharan60@gmail.com';
+    }
+
+    function isValidDish(data, dishId) {
+      return data.keys().hasAll([
+          'id', 'categoryId', 'categoryName', 'courseNumber', 'name',
+          'subtitle', 'description', 'elements', 'pairing', 'dietary',
+          'price', 'prepTime', 'imageUrl', 'motif', 'isAvailable',
+          'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'categoryId', 'categoryName', 'courseNumber', 'name',
+          'subtitle', 'description', 'elements', 'pairing', 'dietary',
+          'price', 'prepTime', 'imageUrl', 'motif', 'isAvailable',
+          'sortOrder', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id == dishId
+        && isValidId(data.id)
+        && data.categoryId in ['litti-chulha', 'bhunjia-kabab', 'champaran-handi', 'mithila-mithai', 'sattu-sharbat']
+        && data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 60
+        && data.courseNumber is string && data.courseNumber.size() >= 1 && data.courseNumber.size() <= 8
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 600
+        && data.elements is list && data.elements.size() >= 1 && data.elements.size() <= 6
+        && data.elements[0] is string && data.elements[0].size() <= 60
+        && data.pairing is string && data.pairing.size() >= 2 && data.pairing.size() <= 120
+        && data.dietary is string && data.dietary.size() >= 2 && data.dietary.size() <= 80
+        && data.price is number && data.price > 0 && data.price <= 50000
+        && data.prepTime is string && data.prepTime.size() >= 2 && data.prepTime.size() <= 32
+        && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 500
+        && data.motif in ['lotus', 'tandoor', 'handi', 'mithai', 'chai']
+        && data.isAvailable is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 500
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTableOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'tableNumber', 'items', 'totalAmount',
+          'note', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'tableNumber', 'items', 'totalAmount',
+          'note', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.orderId == orderId
+        && isValidId(data.orderId)
+        && data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 24
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 100
+        && data.items[0].qty is number && data.items[0].qty >= 1 && data.items[0].qty <= 50
+        && data.items[0].price is number && data.items[0].price > 0 && data.items[0].price <= 50000
+        && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 500000
+        && data.note is string && data.note.size() <= 300
+        && data.status in ['pending', 'preparing', 'ready', 'served', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRestaurantSettings(data) {
+      return data.keys().hasAll(['serviceStatus', 'dinnerHours', 'todaysNote', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['serviceStatus', 'dinnerHours', 'todaysNote', 'updatedBy', 'updatedAt'])
+        && data.serviceStatus in ['open', 'busy', 'private_event', 'closed']
+        && data.dinnerHours is string && data.dinnerHours.size() >= 3 && data.dinnerHours.size() <= 80
+        && data.todaysNote is string && data.todaysNote.size() <= 240
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    match /dishes/{dishId} {
+      allow get: if isValidId(dishId);
+      allow list: if true;
+      allow create: if isSingleOwner()
+        && isValidId(dishId)
+        && isValidDish(incoming(), dishId)
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSingleOwner()
+        && isValidId(dishId)
+        && isValidDish(incoming(), dishId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'categoryName', 'courseNumber', 'name',
+          'subtitle', 'description', 'elements', 'pairing', 'dietary',
+          'price', 'prepTime', 'imageUrl', 'motif', 'isAvailable',
+          'sortOrder', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isSingleOwner() && isValidId(dishId);
+    }
+
+    match /tableOrders/{orderId} {
+      allow get: if isSingleOwner() || isValidId(orderId);
+      allow list: if isSingleOwner();
+      allow create: if isValidId(orderId)
+        && isValidTableOrder(incoming(), orderId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSingleOwner()
+        && isValidId(orderId)
+        && isValidTableOrder(incoming(), orderId)
+        && incoming().orderId == existing().orderId
+        && incoming().tableNumber == existing().tableNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+      allow delete: if isSingleOwner() && isValidId(orderId);
+    }
+
+    match /restaurantSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isSingleOwner()
+        && isValidId(settingId)
+        && isValidRestaurantSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Marlowe",
+  "description": "Contemporary wood-fired fine dining restaurant featuring an interactive rotating plate menu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

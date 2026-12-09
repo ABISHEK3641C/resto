@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "MenuDish": {
+      "title": "MenuDish",
+      "description": "Bihari kitchen dish plated on the Magadh rotating menu.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "enum": [
+            "litti-chulha",
+            "bhunjia-kabab",
+            "champaran-handi",
+            "mithila-mithai",
+            "sattu-sharbat"
+          ]
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "courseNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "elements": {
+          "type": "array"
+        },
+        "pairing": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "dietary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "price": {
+          "type": "number"
+        },
+        "prepTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "motif": {
+          "type": "string",
+          "enum": ["lotus", "tandoor", "handi", "mithai", "chai"]
+        },
+        "isAvailable": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "categoryId",
+        "categoryName",
+        "courseNumber",
+        "name",
+        "subtitle",
+        "description",
+        "elements",
+        "pairing",
+        "dietary",
+        "price",
+        "prepTime",
+        "imageUrl",
+        "motif",
+        "isAvailable",
+        "sortOrder",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TableOrder": {
+      "title": "TableOrder",
+      "description": "Dine-in table dish order sent from a guest table directly to the Magadh owner kitchen console.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "tableNumber": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "preparing", "ready", "served", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "tableNumber",
+        "items",
+        "totalAmount",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RestaurantSettings": {
+      "title": "RestaurantSettings",
+      "description": "Public dining hours and kitchen service status managed by the single owner.",
+      "type": "object",
+      "properties": {
+        "serviceStatus": {
+          "type": "string",
+          "enum": ["open", "busy", "private_event", "closed"]
+        },
+        "dinnerHours": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "todaysNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["serviceStatus", "dinnerHours", "todaysNote", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/dishes/{dishId}": {
+      "schema": { "$ref": "#/entities/MenuDish" },
+      "description": "Publicly readable Bihari menu catalog managed exclusively by the owner."
+    },
+    "/tableOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/TableOrder" },
+      "description": "Dine-in table orders sent from dining tables to the owner kitchen ledger."
+    },
+    "/restaurantSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/RestaurantSettings" },
+      "description": "Public restaurant hours and chef notice managed exclusively by the owner."
+    }
+  }
+}
